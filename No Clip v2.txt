@@ -1,0 +1,200 @@
+local Workspace = game:GetService("Workspace")
+local CoreGui = game:GetService("CoreGui")
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+
+local Noclip = Instance.new("ScreenGui")
+local BG = Instance.new("Frame")
+local Title = Instance.new("TextLabel")
+local Toggle = Instance.new("TextButton")
+local StatusPF = Instance.new("TextLabel")
+local Status = Instance.new("TextLabel")
+local Credit = Instance.new("TextLabel")
+local MenuButton = Instance.new("TextButton")
+
+local Plr = Players.LocalPlayer
+local Character = Plr.Character or Plr.CharacterAdded:Wait()
+local Humanoid = Character:WaitForChild("Humanoid")
+
+local Clipon = false
+local Stepped
+local MenuVisible = true
+local InfiniteJumpEnabled = false
+
+-- GUI setup
+Noclip.Name = "Noclip"
+Noclip.Parent = CoreGui
+
+-- Menu toggle button
+MenuButton.Name = "MenuButton"
+MenuButton.Parent = Noclip
+MenuButton.BackgroundColor3 = Color3.new(0.26, 0, 0.62)
+MenuButton.Position = UDim2.new(0.02, 0, 0.7, 0)
+MenuButton.Size = UDim2.new(0, 100, 0, 40)
+MenuButton.Text = "Menu OFF"
+MenuButton.Font = Enum.Font.Highway
+MenuButton.TextSize = 22
+MenuButton.TextColor3 = Color3.new(1, 1, 1)
+MenuButton.TextStrokeTransparency = 0
+MenuButton.Active = true
+MenuButton.Draggable = true
+
+-- Main frame
+BG.Name = "BG"
+BG.Parent = Noclip
+BG.BackgroundColor3 = Color3.new(0.1, 0.1, 0.1)
+BG.BorderColor3 = Color3.new(0.05, 0.05, 0.05)
+BG.BorderSizePixel = 2
+BG.Position = UDim2.new(0.15, 0, 0.82, 0)
+BG.Size = UDim2.new(0, 210, 0, 127)
+BG.Active = true
+BG.Draggable = true
+
+Title.Name = "Title"
+Title.Parent = BG
+Title.BackgroundColor3 = Color3.new(0.26, 0, 0.62)
+Title.BorderColor3 = Color3.new(0.18, 0, 0.43)
+Title.Size = UDim2.new(0, 210, 0, 33)
+Title.Font = Enum.Font.Highway
+Title.Text = "Noclip"
+Title.TextColor3 = Color3.new(1, 1, 1)
+Title.TextSize = 30
+Title.TextStrokeTransparency = 0
+
+Toggle.Parent = BG
+Toggle.BackgroundColor3 = Color3.new(0.26, 0, 0.62)
+Toggle.BorderColor3 = Color3.new(0.18, 0, 0.43)
+Toggle.Position = UDim2.new(0.15, 0, 0.37, 0)
+Toggle.Size = UDim2.new(0, 146, 0, 36)
+Toggle.Font = Enum.Font.Highway
+Toggle.Text = "Toggle"
+Toggle.TextColor3 = Color3.new(1, 1, 1)
+Toggle.TextSize = 25
+Toggle.TextStrokeTransparency = 0
+
+StatusPF.Name = "StatusPF"
+StatusPF.Parent = BG
+StatusPF.BackgroundTransparency = 1
+StatusPF.Position = UDim2.new(0.31, 0, 0.71, 0)
+StatusPF.Size = UDim2.new(0, 56, 0, 20)
+StatusPF.Font = Enum.Font.Highway
+StatusPF.Text = "Status:"
+StatusPF.TextColor3 = Color3.new(1, 1, 1)
+StatusPF.TextSize = 20
+
+Status.Name = "Status"
+Status.Parent = BG
+Status.BackgroundTransparency = 1
+Status.Position = UDim2.new(0.58, 0, 0.71, 0)
+Status.Size = UDim2.new(0, 56, 0, 20)
+Status.Font = Enum.Font.Highway
+Status.Text = "off"
+Status.TextColor3 = Color3.new(0.6, 0, 0)
+Status.TextScaled = true
+Status.TextStrokeTransparency = 0
+
+Credit.Name = "Credit"
+Credit.Parent = BG
+Credit.BackgroundTransparency = 1
+Credit.Position = UDim2.new(0.19, 0, 0.87, 0)
+Credit.Size = UDim2.new(0, 128, 0, 17)
+Credit.Font = Enum.Font.SourceSans
+Credit.Text = "Created by HauDz"
+Credit.TextColor3 = Color3.new(1, 1, 1)
+Credit.TextSize = 16
+Credit.TextStrokeTransparency = 0
+
+-- Infinite Jump setup
+local jumpConnection
+local function enableInfiniteJump()
+	if InfiniteJumpEnabled then return end
+	InfiniteJumpEnabled = true
+	jumpConnection = UserInputService.JumpRequest:Connect(function()
+		if InfiniteJumpEnabled and Humanoid then
+			Humanoid:ChangeState("Jumping")
+		end
+	end)
+end
+
+local function disableInfiniteJump()
+	InfiniteJumpEnabled = false
+	if jumpConnection then
+		jumpConnection:Disconnect()
+	end
+end
+
+-- Apply Noclip effects
+local function applyEffects()
+	Humanoid.WalkSpeed = 80
+	enableInfiniteJump()
+
+	for _, part in pairs(Character:GetDescendants()) do
+		if part:IsA("BasePart") and part.Name ~= "HumanoidRootPart" then
+			part.Transparency = 1
+		elseif part:IsA("Decal") then
+			part.Transparency = 1
+		end
+	end
+
+	Stepped = RunService.Stepped:Connect(function()
+		if Clipon and Character then
+			for _, part in pairs(Character:GetDescendants()) do
+				if part:IsA("BasePart") then
+					part.CanCollide = false
+				end
+			end
+		else
+			Stepped:Disconnect()
+		end
+	end)
+end
+
+-- Remove Noclip effects
+local function removeEffects()
+	Humanoid.WalkSpeed = 16
+	disableInfiniteJump()
+
+	for _, part in pairs(Character:GetDescendants()) do
+		if part:IsA("BasePart") and part.Name ~= "HumanoidRootPart" then
+			part.Transparency = 0
+			part.CanCollide = true
+		elseif part:IsA("Decal") then
+			part.Transparency = 0
+		end
+	end
+end
+
+-- Toggle button
+Toggle.MouseButton1Click:Connect(function()
+	if Status.Text == "off" then
+		Clipon = true
+		Status.Text = "on"
+		Status.TextColor3 = Color3.new(0, 1, 0)
+		applyEffects()
+	else
+		Clipon = false
+		Status.Text = "off"
+		Status.TextColor3 = Color3.new(1, 0, 0)
+		removeEffects()
+	end
+end)
+
+-- Toggle menu visibility
+MenuButton.MouseButton1Click:Connect(function()
+	MenuVisible = not MenuVisible
+	BG.Visible = MenuVisible
+	MenuButton.Text = MenuVisible and "Menu OFF" or "Menu ON"
+end)
+
+-- Respawn handler (tự kích hoạt lại khi chết)
+Plr.CharacterAdded:Connect(function(NewChar)
+	Character = NewChar
+	Humanoid = Character:WaitForChild("Humanoid")
+
+	-- Nếu trước đó script đang bật, tự bật lại
+	if Clipon then
+		task.wait(1)
+		applyEffects()
+	end
+end)
